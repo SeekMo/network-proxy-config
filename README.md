@@ -13,6 +13,39 @@
 | Loon | [config.lcf](./Loon/config.lcf) | `.lcf`，分 `[段名]` | [测试指南](./Loon/README.md)（7 步） |
 | Stash | [config.yaml](./Stash/config.yaml) | `.yaml`（Clash 系语法），缩进敏感 | [测试指南](./Stash/README.md)（7 步） |
 
+## 配置导入地址
+
+复制对应客户端的地址，在客户端中通过 URL 导入配置：
+
+**Shadowrocket**
+
+```
+https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Shadowrocket/config.conf
+```
+
+**QuantumultX**
+
+```
+https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/QuantumultX/config.conf
+```
+
+**Loon**
+
+```
+https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Loon/config.lcf
+```
+
+**Stash**
+
+```
+https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Stash/config.yaml
+```
+
+> [!IMPORTANT]
+> 请使用上面 `raw.githubusercontent.com` 开头的地址。浏览器地址栏中带 `/blob/` 的 `github.com` 链接是网页，不是配置文件，导入时会提示配置无效。
+
+无法访问 GitHub Raw 时，可改用 jsDelivr CDN：`https://cdn.jsdelivr.net/gh/SeekMo/network-proxy-config@main/<路径>`。CDN 有缓存，配置更新后可能需要一段时间才会同步。
+
 ## 防护设计
 
 四份配置目标一致，但各客户端的能力不同，实现方式也不同：
@@ -31,16 +64,7 @@
 
 ## 使用方法
 
-在客户端中通过 URL 导入配置，或下载后导入本地文件。导入后需自行添加节点订阅，并按配置文件顶部的注释完成 HTTPS 解密证书、GeoIP 数据库等设置。
-
-| 客户端 | GitHub Raw |
-| --- | --- |
-| Shadowrocket | `https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Shadowrocket/config.conf` |
-| QuantumultX | `https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/QuantumultX/config.conf` |
-| Loon | `https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Loon/config.lcf` |
-| Stash | `https://raw.githubusercontent.com/SeekMo/network-proxy-config/main/Stash/config.yaml` |
-
-无法访问 GitHub Raw 时，可改用 jsDelivr CDN：`https://cdn.jsdelivr.net/gh/SeekMo/network-proxy-config@main/<路径>`。CDN 有缓存，配置更新后可能需要一段时间才会同步。
+按「[配置导入地址](#配置导入地址)」通过 URL 导入配置，或下载后导入本地文件。导入后需自行添加节点订阅，并按配置文件顶部的注释完成 HTTPS 解密证书、GeoIP 数据库等设置。
 
 ## 通话模式
 
