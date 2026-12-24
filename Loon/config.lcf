@@ -1,0 +1,557 @@
+####################################################################################################################
+# 基于以下配置文件作为参考进行修改
+#  - https://github.com/fmz200/wool_scripts/blob/main/Loon/config/Loon.conf
+
+# Loon 官方指南
+#  - https://github.com/Loon0x00/LoonManual
+#  - https://nsloon.app/docs/intro
+
+# Loon 三方高级教程
+#  - https://nsloon.uk/tutorial/advanced
+####################################################################################################################
+
+
+# *************************************
+# *             通用配置               *
+# *************************************
+[General]
+# 让指定 IP 段或域名绕过 Loon 的 TUN，由系统直接处理
+bypass-tun = 10.0.0.0/8,100.64.0.0/10,127.0.0.0/8,169.254.0.0/16,172.16.0.0/12,192.0.0.0/24,192.0.2.0/24,192.88.99.0/24,192.168.0.0/16,198.51.100.0/24,203.0.113.0/24,224.0.0.0/4,239.255.255.250/32,255.255.255.255/32
+
+# 跳过某个域名或者 IP 段，这些目标主机将不会由 Loon Proxy 处理
+skip-proxy = localhost, *.local, captive.apple.com, e.crashlytics.com, www.baidu.com, passenger.t3go.cn, yunbusiness.ccb.com, wxh.wo.cn, gate.lagou.com, www.abchina.com.cn, login-service.mobile-bank.psbc.com, mobile-bank.psbc.com, 10.0.0.0/8, 127.0.0.1/32, 172.16.0.0/12, 192.168.0.0/16, ::1/128, fe80::/10
+
+# 普通 UDP DNS，system 表示系统 DNS。配置了加密 DNS 时本项不参与查询，仅在加密查询失败时作为回落（App「DNS 服务器」页可关闭回落）
+dns-server = 223.5.5.5, 119.29.29.29
+
+# DNS over HTTPS，加密 DNS 会并发查询下列所有服务器、采用最快结果
+doh-server = https://doh.pub/dns-query, https://dns.alidns.com/dns-query
+
+# DNS over QUIC，标准端口为 853，建议显式写明，使用 IP 形式，无需引导解析（相当于 Shadowrocket 中的 fallback-dns-server = quic://223.5.5.5）
+doq-server = quic://223.5.5.5:853
+
+# DNS over HTTP/3，与 DoQ 同走 QUIC，作用重复
+# doh3-server = h3://dns.alidns.com/dns-query
+
+# DNS 劫持（Loon 3.2.5+），App 硬编码的 UDP DNS 查询（如 8.8.8.8、114.114.114.114）返回 Fake IP，防止明文查询泄漏、保证域名规则生效
+# *:53 表示所有目标的 53 端口；局域网 DNS 已在 bypass-tun 中不受影响；DNS 测试类 App 会拿到 Fake IP，测试时临时关闭 Loon
+hijack-dns = *:53
+
+# IP 模式
+#  - ipv4-only: 仅使用 IPv4，不查询 AAAA，并拒绝 IPv6 连接
+#  - dual: 并发查询 A 和 AAAA，使用最先返回的结果
+#  - ipv4-preferred: 优先使用 IPv4，没有 A 记录时使用 IPv6
+#  - ipv6-preferred: 优先使用 IPv6，没有 AAAA 记录时使用 IPv4
+ip-mode = ipv4-only
+
+# 允许局域网设备使用 Loon 的代理
+allow-wifi-access = false
+# 局域网 HTTP 代理端口
+wifi-access-http-port = 8801
+# 局域网 SOCKS5 代理端口
+wifi-access-socks5-port = 8802
+
+# 代理节点测速地址，策略组未单独指定地址时使用此项
+# 注：请求经节点发出，服务商只看到节点 IP，勿用国内地址（测的是节点回国线路）
+# Google（Android 联网检测所用）
+#proxy-test-url = http://connectivitycheck.gstatic.com/generate_204
+# Google（www.google.com 对机房 IP 偶有人机验证，generate_204 一般不受影响）
+#proxy-test-url = http://www.google.com/generate_204
+# Cloudflare（接入点最多、延迟最低，节点本身架在 Cloudflare 上时测得延迟偏低）
+#proxy-test-url = http://cp.cloudflare.com/generate_204
+# Google（全球就近接入）
+proxy-test-url = http://www.gstatic.com/generate_204
+
+# 网络可用性检测地址，建议使用可直连访问地址
+# 以下均返回 204、国内可直连且稳定，检测请求仅让厂商得知「有设备在检测网络」
+# 注：http://www.apple.com/generate_204 返回 301 重定向而非 204，不建议使用
+# 华为
+#internet-test-url = http://connectivitycheck.platform.hicloud.com/generate_204
+# vivo（Loon 官方文档示例）
+#internet-test-url = http://wifi.vivo.com.cn/generate_204
+# 小米
+#internet-test-url = http://connect.rom.miui.com/generate_204
+# 微软（Windows 联网检测所用）
+#internet-test-url = http://edge-http.microsoft.com/captiveportal/generate_204
+# 高通（国内外均有节点，出境时同样可用）
+internet-test-url = http://www.qualcomm.cn/generate_204
+
+# 节点测速超时时间，单位为秒
+test-timeout = 3
+
+# 订阅资源解析脚本(旧版配置方式，新版 Loon 3.5.0(969)及以上版本配置在 [Plugin] 中)
+#resource-parser = https://github.com/sub-store-org/Sub-Store/releases/latest/download/sub-store-parser.loon.min.js
+
+# 根据 Wi-Fi 或蜂窝网络切换 Loon 模式，用于指定SSID下流量模式切换。default表示默认，cellular表示蜂窝，支持三种值：RULE、DIRECT、PROXY
+#ssid-trigger = "default":RULE,"cellular":RULE,"ASUS":DIRECT,"TPLINK":PROXY 
+
+# 指定流量使用的网络接口进行转发
+#  - Auto: 系统自动分配
+#  - Cellular: 在WiFi和蜂窝数据都开启的情况下指定使用蜂窝网络
+#  - Performace: 在WiFi和蜂窝数据都开启的情况下使用最优的网络接口
+#  - Balance: 在WiFi和蜂窝数据都开启的情况下，均衡使用网络接口
+interface-mode = Auto
+
+# DNS 数据包将被转发到上游 DNS 服务器。解决一些ip请求无法匹配规则的问题，real-ip指定的域名将不返回fake ip响应，直接将dns请求发往目标dns服务器
+real-ip = *.lan, *.direct, *.localdomain, *.example, *.invalid, *.localhost, *.test, *.local, *.home.arpa, *.corp, *.internal, stun.playstation.net, *.stun.playstation.net, cable.auth.com, network-test.debian.org, detectportal.firefox.com, resolver1.opendns.com, msftconnecttest.com, *.msftconnecttest.com, msftncsi.com, *.msftncsi.com, captive.apple.com, pool.ntp.org, *.pool.ntp.org, ntp.org.cn, *.ntp.org.cn, ntp.*.com, ntp?.*.com, time.*.com, time?.*.com, time.*.gov, time.*.edu.cn, heartbeat.belkin.com, *.linksys.com, *.linksyssmartwifi.com, *.router.asus.com, *.hiwifi.com, miwifi.com, www.miwifi.com, *.routerlogin.com, *.mymeraki.com, *.gl-inet.com, *.tplinkwifi.net, *.tendawifi.com, *.melogin.cn, *.falogin.cn, injections.adguard.org, local.adguard.org, mesu.apple.com, swscan.apple.com, swquery.apple.com, swdownload.apple.com, swcdn.apple.com, swdist.apple.com, *.apple.com.edgesuite.net, push-apple.com.akadns.net, cmpassport.com, *.cmpassport.com, id6.me, open.e.189.cn, opencloud.wostore.cn, id.mail.wo.cn, mdn.open.wo.cn, hmrz.wo.cn, nishub1.10010.com, enrichgw.10010.com, wosms.cn, *.wosms.cn, jegotrip.com.cn, *.jegotrip.com.cn, icitymobile.mobi, *.icitymobile.mobi, 10099.com.cn, *.10099.com.cn, microdone.cn, *.microdone.cn, pingan.com.cn, *.pingan.com.cn, cmbchina.com, *.cmbchina.com, localhost.*.qq.com, localhost.*.weixin.qq.com, mcdn.bilivideo.cn, *.mcdn.bilivideo.cn, music.163.com, *.music.163.com, 126.net, *.126.net, *.music.126.net, musicapi.taihe.com, music.taihe.com, songsearch.kugou.com, trackercdn.kugou.com, kuwo.cn, *.kuwo.cn, joox.com, *.joox.com, api-jooxtt.sanook.com, y.qq.com, *.y.qq.com, streamoc.music.tc.qq.com, mobileoc.music.tc.qq.com, isure.stream.qqmusic.qq.com, dl.stream.qqmusic.qq.com, aqqmusic.tc.qq.com, amobile.music.tc.qq.com, music.migu.cn, *.music.migu.cn, srv.nintendo.net, *.srv.nintendo.net, *.n.n.srv.nintendo.net, xbox.*.microsoft.com, xboxlive.com, *.xboxlive.com, ipv6.microsoft.com, *.ipv6.microsoft.com, battlenet.com.cn, *.battlenet.com.cn, *.logon.battlenet.com.cn, logon.battle.net, *.logon.battle.net, blzstatic.cn, *.blzstatic.cn, wotgame.cn, *.wotgame.cn, wggames.cn, *.wggames.cn, wowsgame.cn, *.wowsgame.cn, wargaming.net, *.wargaming.net, pvp.net, *.pvp.net, *.square-enix.com, *.finalfantasyxiv.com, *.ffxiv.com, *.ff14.sdo.com, ff.dorado.sdo.com, PDC._msDCS.*.*, DC._msDCS.*.*, GC._msDCS.*.*, app.yinxiang.com
+
+# 禁止指定端口使用 UDP：443 即 QUIC（HTTP/3），屏蔽后回退 TCP，便于按域名分流，部分通话中继也用 UDP 443
+disable-udp-ports = 443,80
+
+# 「默认·防泄漏模式」丢弃 STUN 报文（不论直连或代理）。Loon 没有 stun-response-ip，这是拦住直连 STUN 最直接的手段
+#  代价：ICE 连通检测与 UDP TURN 也使用 STUN 报文，Google Meet、网页版 Discord、Telegram/WhatsApp 通话的 UDP 通道会失败（部分可退回 TCP 中继，质量下降）
+disable-stun = true
+
+# 「通话模式」需要通话时：注释上面 disable-udp-ports、disable-stun 两行，放开下面两行，并放开 [Rule] 中「通话模式配套」规则，通话结束后改回
+#  此模式下 STUN 按规则走代理，srflx 显示节点 IP，前提是节点支持 UDP 转发且订阅开启 UDP（udp = true），否则受 udp-fallback-mode = REJECT 影响，通话直接失败
+# disable-udp-ports = 80
+# disable-stun = false
+
+# 节点不支持 UDP 或未启用 UDP 转发时使用的策略，支持 DIRECT 和 REJECT。REJECT 可避免 UDP（含 STUN、通话）回退直连暴露真实 IP
+udp-fallback-mode = REJECT
+
+# 自定义 GeoIP 数据库
+# -- CN -- #
+#geoip-url = https://raw.githubusercontent.com/Masaiki/GeoIP2-CN/release/Country.mmdb
+#geoip-url = https://raw.githubusercontent.com/Hackl0us/GeoIP2-CN/release/Country.mmdb
+#geoip-url = https://raw.githubusercontent.com/Moli-X/Tool/X/GeoIP/CN_Country.mmdb
+#geoip-url = https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/GeoIP/GeoIP2-CN/Country.mmdb
+# -- GLOBAL -- #
+#geoip-url = https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/GeoIP/GeoLite2-Country.mmdb
+geoip-url = https://raw.githubusercontent.com/Loyalsoldier/geoip/release/Country.mmdb
+
+# 自定义 ASN 数据库
+#ipasn-url = https://geodata.kelee.one/GeoLite2-ASN-P3TERX.mmdb
+#ipasn-url = https://raw.githubusercontent.com/Moli-X/Tool/X/GeoIP/GeoLite2-ASN.mmdb
+#ipasn-url = https://raw.githubusercontent.com/P3TERX/GeoLite.mmdb/download/GeoLite2-ASN.mmdb
+#ipasn-url = https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/GeoIP/GeoLite2-ASN.mmdb
+ipasn-url = https://raw.githubusercontent.com/Loyalsoldier/geoip/release/GeoLite2-ASN.mmdb
+
+# 设置域名拒绝规则的执行阶段
+#  - DNS: 在 DNS 阶段使用 Loopback IP、No Answer 或 NXDomain 拒绝
+#  - Request: 在请求转发阶段拒绝
+domain-reject-mode = DNS
+
+# 设置 DNS 阶段的拒绝方式
+#  - LOOPBACKIP: 返回回环 IP
+#  - NOANSWER: 返回空 DNS 响应
+#  - NXDOMAIN: 返回错误码 3
+dns-reject-mode = LOOPBACKIP
+
+
+# *************************************
+# *            Host 映射               *
+# *************************************
+[Host]
+
+
+# *************************************
+# *           本地代理服务              *
+# *************************************
+[Proxy]
+# ------------------------------------------------------------------------------------------------------
+# > 官方格式参考: https://nsloon.app/LoonManual/#/cn/node
+# VLESS+tcp: 节点名称 = 协议，服务器地址，端口，UUID，transport(传输方式)=tcp
+#VLESS1 = VLESS,example.com,10086,"52396e06-041a-4cc2-be5c-8525eb457809",transport=tcp,over-tls=false
+# VLESS+tcp+tls: 节点名称 = 协议，服务器地址，端口，UUID，transport(传输方式)=tcp，over-tls=是否启用TLS，tls-name=SNI，skip-cert-verify=是否跳过证书校验（默认否）
+#VLESS2 = VLESS,example.com,10086,"52396e06-041a-4cc2-be5c-8525eb457809",transport=tcp,path=/,host=v3-dy-y.ixigua.com,over-tls=true,tls-name=example.com,skip-cert-verify=true
+# ------------------------------------------------------------------------------------------------------
+
+
+# *************************************
+# *           远程订阅服务              *
+# *************************************
+[Remote Proxy]
+# ------------------------------------------------------------------------------------------------------
+# SubProxy = https://sub.store/download/sub, udp = true, block-quic = true, fast-open = default, vmess-aead = default, skip-cert-verify = false, flexible-sni = false, img-url = airplane.departure, parser-enabled = true, enabled = true
+# 旧版解析器脚本，[General] - resource-parser
+# 公益订阅1 = https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml, udp = true, block-quic = true, fast-open = default, vmess-aead = default, skip-cert-verify = false, flexible-sni = false, img-url = airplane.departure, parser-enabled = true, enabled = true
+# 新版解析器插件，[Plugin]
+# 公益订阅1 = https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml, udp = true, block-quic = true, fast-open = default, vmess-aead = default, skip-cert-verify = false, flexible-sni = false, img-url = airplane.departure, parser-plugin=新版资源解析器插件, enabled = true
+# ------------------------------------------------------------------------------------------------------
+
+
+# *************************************
+# *              代理链                *
+# *************************************
+[Proxy Chain]
+
+
+# *************************************
+# *            分流策略组              *
+# *  将分流规则传递过来的网络请求进行分发  *
+# *************************************
+[Proxy Group]
+# > 主代理（Loon 无内置 PROXY，此组对应 Shadowrocket/QuantumultX 首页所选节点，其它策略组默认跟随此处）
+PROXY = select, 个人VPS_01, 个人VPS_02, 静态住宅或ISP, 优选订阅1, 优选订阅2, 公益订阅1, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Proxy.png
+
+# > 基础策略
+广告拦截 = select, REJECT, DIRECT, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/AdBlock.png
+
+# > 服务策略
+# AI服务
+AI服务 = select, PROXY, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/collection/app/ChatOnAI.png
+
+# 应用
+谷歌服务 = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Google.png
+苹果服务 = select, DIRECT, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Apple.png
+微软服务 = select, DIRECT, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Microsoft.png
+
+# 社交
+Telegram = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Telegram.png
+Twitter = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Twitter.png
+Facebook = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/Facebook.png
+TikTok = select, PROXY, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/TikTok_01.png
+
+# 影音流媒体
+哔哩哔哩 = select, DIRECT, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/collection/app/Bilibili_01.png
+YouTube = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/YouTube.png
+其它流媒体 = select, PROXY, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Streaming.png
+
+# 电商
+PayPal = select, DIRECT, PROXY, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/app/PayPal.png
+
+# CryptoCurrency
+CryptoCurrency = select, PROXY, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/website/CryptoCurrency_01.png
+
+# > 其它策略
+# 根据应用情况，需要可调控的线路（如：DouYin、ZFB、TX的一些操作，可能需指定特定线路）
+调控线路 = select, DIRECT, PROXY, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Static_01.png
+
+# 兜底策略
+兜底线路 = select, PROXY, DIRECT, 静态住宅或ISP, 个人VPS_01, 个人VPS_02, 香港节点, 台湾节点, 新加坡节点, 日本节点, 韩国节点, 美国节点, 加拿大节点, 德国节点, 其它节点, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Final_01.png
+
+# > 自定义指定代理
+静态住宅或ISP = select, RES_Filter, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/SSID_01.png
+个人VPS_01 = select, VPS01_Filter, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/SSID_02.png
+个人VPS_02 = select, VPS02_Filter, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/SSID_02.png
+优选订阅1 = select, SUB_Filter_1, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
+优选订阅2 = select, SUB_Filter_2, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
+公益订阅1 = select, SUB_Free_1, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/RoundRobin_02.png
+
+# > 定时测速策略组
+# 根据提供的url，每隔一段时间对该策略组下的所有节点进行测速，选择最快的一个节点使用
+#  - url: 测速的url，loon会向该url发起header请求。若未配置，则使用 [General] 中的 proxy-test-url 项进行测速
+#  - interval: 测速间隔时间，单位秒
+#  - tolerance: 容差，如果当前测速后的最优节点和之前最优节点的测速相差小于tolerance，将不会进行节点切换，单位毫秒
+香港节点 = url-test, HK_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/HongKong.png
+台湾节点 = url-test, TW_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Taiwan.png
+新加坡节点 = url-test, SG_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Singapore.png
+日本节点 = url-test, JP_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Japan.png
+韩国节点 = url-test, KR_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Korea.png
+美国节点 = url-test, US_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/UnitedStates.png
+加拿大节点 = url-test, CA_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Canada.png
+德国节点 = url-test, DE_Filter, interval = 1800, tolerance = 300, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/Germany.png
+其它节点 = select, OTHER_Filter, img-url = https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/region/UnitedNations.png
+
+
+# *************************************
+# *           远程节点筛选              *
+# * 通过正则表达式，对远程订阅节点进行筛选  *
+# *************************************
+[Remote Filter]
+RES_Filter = NameRegex, FilterKey = "🏠|静态|住宅|(?i)ISP"
+VPS01_Filter = NameRegex, FilterKey = "Pri_V_01|P_VPS_01"
+VPS02_Filter = NameRegex, FilterKey = "Pri_V_02|P_VPS_02"
+SUB_Filter_1 = NameRegex, FilterKey = "(?=.*(优选|电信|联通|移动))^((?!(CF官方)).)*$"
+SUB_Filter_2 = NameRegex, FilterKey = "CF官方"
+SUB_Free_1 = NameRegex, FilterKey = "🟢|🟡|🟠"
+HK_Filter = NameRegex, FilterKey = "(?=.*(🇭🇰|🇲🇴|HK|(?i)Hong|港|澳门|澳門))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+TW_Filter = NameRegex, FilterKey = "(?=.*(🇹🇼|TW|(?i)Taiwan|台湾|台灣))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+SG_Filter = NameRegex, FilterKey = "(?=.*(🇸🇬|SG|(?i)Sing|新加坡|狮城))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+JP_Filter = NameRegex, FilterKey = "(?=.*(🇯🇵|JP|(?i)Japan|Tokyo|日本|东京|大阪))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+KR_Filter = NameRegex, FilterKey = "(?=.*(🇰🇷|KR|KOR|(?i)Korea|韩国|韩|韓))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+US_Filter = NameRegex, FilterKey = "(?=.*(🇺🇸|US|(?i)America|美国|美))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+CA_Filter = NameRegex, FilterKey = "(?=.*(🇨🇦|CA|(?i)Canada|加拿大))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+DE_Filter = NameRegex, FilterKey = "(?=.*(🇩🇪|DE|(?i)German|德国|德))^((?!(⚪|🔴|静态|住宅|(?i)ISP|Pri_V|P_VPS)).)*$"
+# 排除上面各策略组已归类的节点，剩余节点全部落入此组
+OTHER_Filter = NameRegex, FilterKey = "^((?!(⚪|🔴|静态|住宅|(?i:ISP)|Pri_V|P_VPS|优选|电信|联通|移动|🇭🇰|🇲🇴|HK|港|澳门|🇹🇼|TW|台湾|🇸🇬|SG|新加坡|🇯🇵|JP|日本|🇰🇷|KR|韩|🇺🇸|US|美|🇨🇦|CA|加拿大|🇩🇪|DE|德)).)*$"
+
+
+# *************************************
+# *            分流规则集              *
+# * 根据匹配到的策略组，将网络请求进行分流  *
+# *************************************
+[Remote Rule]
+# 本地/局域网
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/LAN/LAN.list, policy = DIRECT, tag = 本地局域网, enabled = true
+
+# 广告规则
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/AdBlock/AdBlock.list, policy = 广告拦截, tag = 广告拦截, enabled = true
+
+# HTTPDNS拦截，阻止常见的 HTTPDNS 服务器
+# 目前由 [Plugin] 的「HTTPDNS拦截」插件（BlockHttpDNS.lpx，已含本规则全部条目）实现拦截，故本规则保持屏蔽，两者任选其一即可；规则中的 IP 部分均带 no-resolve，启用后不会造成 DNS 泄露。
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/BlockHttpDNS/BlockHttpDNS.list, policy = REJECT, tag = HTTPDNS拦截, enabled = true
+
+# AI服务
+# Google AI、xAI 单独指定策略: 须在「AI 总规则」之前
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/AI/Google/Google.list, policy = 谷歌服务, tag = Google AI, enabled = true
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/AI/xAI/xAI.list, policy = Twitter, tag = xAI, enabled = true
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/AI/AI.list, policy = AI服务, tag = AI服务, enabled = true
+
+# Telegram
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Telegram/Telegram.list, policy = Telegram, tag = Telegram, enabled = true
+# X
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/X/X.list, policy = Twitter, tag = Twitter, enabled = true
+# Meta
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Meta/Meta.list, policy = Facebook, tag = Facebook, enabled = true
+# TikTok
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/TikTok/TikTok.list, policy = TikTok, tag = TikTok, enabled = true
+
+# YouTube: 须在「Google 规则」之前
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/YouTube/YouTube.list, policy = YouTube, tag = YouTube, enabled = true
+# Google
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Google/Google.list, policy = 谷歌服务, tag = 谷歌服务, enabled = true
+
+# CryptoCurrency
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/CryptoCurrency/CryptoCurrency.list, policy = CryptoCurrency, tag = 数字加密, enabled = true
+
+# Apple
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Apple/Apple.list, policy = 苹果服务, tag = 苹果服务, enabled = true
+# Github: 须在「Microsoft 规则」之前
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/GitHub/GitHub.list, policy = 兜底线路, tag = Github, enabled = true
+# Microsoft
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Microsoft/Microsoft.list, policy = 微软服务, tag = 微软服务, enabled = true
+
+# PayPal
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/PayPal/PayPal.list, policy = PayPal, tag = PayPal, enabled = true
+
+# Talkatone
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Talkatone/Talkatone.list, policy = 兜底线路, tag = Talkatone, enabled = true
+
+# 其它流媒体
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Porn/Porn.list, policy = 其它流媒体, tag = 国际媒体P, enabled = true
+
+# IP 归属地检测: 须在「国内直连」之前
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/IPGeo/IPGeo.list, policy = 兜底线路, tag = IP归属地检测, enabled = false
+
+# 抖音
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/DouYin/DouYin.list, policy = 调控线路, tag = 抖音, enabled = false
+# 腾讯
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Tencent/Tencent.list, policy = 调控线路, tag = 腾讯, enabled = false
+# 百度
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Baidu/Baidu.list, policy = 调控线路, tag = 百度, enabled = false
+# 小红书
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/XiaoHongShu/XiaoHongShu.list, policy = 调控线路, tag = 小红书, enabled = false
+# Bilibili
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/BiliBili/BiliBili.list, policy = 哔哩哔哩, tag = 哔哩哔哩, enabled = true
+
+# 国内银行
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/BankCN/BankCN.list, policy = DIRECT, tag = 国内银行, enabled = true
+# 国内直连
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/China/China_Domain.list, policy = DIRECT, tag = 国内直连域名, enabled = true
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/China/China_IPv4.list, policy = DIRECT, tag = 国内直连IPv4, enabled = true
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/China/China_IPv6.list, policy = DIRECT, tag = 国内直连IPv6, enabled = true
+
+# 国际代理
+# 此「代理规则集」较多，为提升匹配效率，而且最后有 "FINAL, 兜底线路" 配置作为兜底，故此处可屏蔽
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Global/Global_Domain.list, policy = 兜底线路, tag = 国际代理域名, enabled = true
+#https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/rules/Global/Global_IP.list, policy = 兜底线路, tag = 国际代理IP, enabled = true
+
+
+# *************************************
+# *           本地分流规则              *
+# *     相同规则下，本地规则优先生效      *
+# *************************************
+[Rule]
+# ------------------------------------------------------------------------------------------------------
+# > 分流规则说明
+# 【规则类型】
+#  域名类：DOMAIN（完整域名）、DOMAIN-SUFFIX（域名及其子域名）、DOMAIN-KEYWORD（关键词）
+#  IP 类 ：IP-CIDR、IP-CIDR6、GEOIP（IP 归属地）、IP-ASN（IP 所属 ASN），均可加 no-resolve
+#  其 他 ：USER-AGENT、URL-REGEX、DEST-PORT / SRC-PORT（端口）、PROTOCOL（HTTP/HTTPS/TCP/QUIC/STUN/UDP）、
+#          AND / OR / NOT（逻辑）、FINAL（兜底，必须放在最后）
+#
+# 【规则策略】DIRECT（直连）、REJECT / REJECT-IMG / REJECT-DICT / REJECT-ARRAY / REJECT-DROP（拒绝）、策略组或节点名称。
+#   Loon 没有内置 PROXY 策略，走代理时须写策略组名称（如「兜底线路」）。
+#
+# 【匹配优先级】（Loon 3.0.3+）
+#   1. 来源：本地 [Rule] > 插件 [Plugin] > 订阅 [Remote Rule]；同一来源内按书写顺序从上到下。
+#   2. 目标为域名时，先匹配域名类规则；均未命中，才在本地解析 DNS 并匹配 IP 类规则。
+#      故本地 DOMAIN-KEYWORD,apple 会优先远程规则集中的同域名规则（与 QuantumultX 按类型分档不同）。
+#   3. 所有规则均未命中时，使用 FINAL。
+#
+# 【IP 类规则与 DNS 泄漏】
+#   不带 no-resolve 的 IP 类规则，会让未命中域名规则的域名先用 doh-server（国内 DoH）在本地解析，泄露访问的境外域名。
+#   已核实：所有已启用的远程规则集与插件中的 IP 规则均带 no-resolve，本地 GEOIP 也已加 no-resolve。
+# ------------------------------------------------------------------------------------------------------
+
+
+# ------------------------------------------------------------------
+# > 通话模式配套（默认关闭）
+# 【启用】按 [General]「通话模式」说明切换 disable-udp-ports、disable-stun，再放开本段规则，通话结束后改回。
+# 【作用】STUN 一律走代理，srflx 显示节点 IP；不丢弃 STUN 报文，通话可正常建立。
+# 【前提】节点须支持 UDP 转发，且订阅开启 UDP（udp = true），否则 udp-fallback-mode = REJECT 会使通话失败。
+# 【覆盖】PROTOCOL,STUN 按协议匹配，不限域名、IP、端口，可覆盖以 IP 形式指定的 STUN。
+#        但目标为域名时 Loon 先匹配域名规则，故另加常见 STUN 的 DOMAIN 规则（本地优先），压过远程直连规则
+#        （如 bilibili.com、miwifi.com），DOMAIN-KEYWORD 兜底未被收录的 stun 域名。
+#        放开 UDP 443 后，由 PROTOCOL,QUIC,REJECT 继续屏蔽 QUIC。
+# 【局限】通话媒体流（非 STUN）仍按 IP 规则分流，对方 IP 在国内时命中 GEOIP 走直连。
+#        PROTOCOL,QUIC,REJECT 同样受「域名规则优先」影响，发往已收录域名的 QUIC 可能先命中域名规则走代理而非被拒绝（不造成泄漏）。
+# 【自测】Trickle ICE：srflx 应为节点 IP（与 ip.sb 一致）。
+# ------------------------------------------------------------------
+# PROTOCOL,STUN,兜底线路
+# DOMAIN,stun.l.google.com,兜底线路
+# DOMAIN,stun1.l.google.com,兜底线路
+# DOMAIN,stun2.l.google.com,兜底线路
+# DOMAIN,stun3.l.google.com,兜底线路
+# DOMAIN,stun4.l.google.com,兜底线路
+# DOMAIN,stun.chat.bilibili.com,兜底线路
+# DOMAIN,stun.miwifi.com,兜底线路
+# DOMAIN,stun.cloudflare.com,兜底线路
+# DOMAIN-KEYWORD,stun,兜底线路
+# PROTOCOL,QUIC,REJECT
+
+# > 各 App 自身的防护（与本配置无关，建议常开）：
+#  - Telegram：设置 → 隐私与安全 → 通话 → 点对点 → 「永不」（通话经官方服务器中转，对方看不到你的 IP）
+#  - WhatsApp：设置 → 隐私 → 高级 → 「在通话中保护 IP 地址」
+# Telegram 的中转服务器 IP 已在远程 Telegram.list 中，走「Telegram」策略组，无需另加规则。
+
+# ------------------------------------------------------------------
+# > 自定义分流规则：单独制定策略，避免被分流到其它规则集，导致结果失真
+# ------------------------------------------------------------------
+# DNS / WebRTC 泄漏检测
+DOMAIN-SUFFIX,browserleaks.com,兜底线路
+DOMAIN-SUFFIX,browserleaks.net,兜底线路
+DOMAIN-SUFFIX,browserleaks.org,兜底线路
+DOMAIN-SUFFIX,ipleak.net,兜底线路
+DOMAIN-SUFFIX,dnsleaktest.com,兜底线路
+DOMAIN-SUFFIX,dnscheck.tools,兜底线路
+DOMAIN-SUFFIX,addr.tools,兜底线路
+DOMAIN-SUFFIX,whatileak.com,兜底线路
+
+# 浏览器指纹与匿名环境检测
+DOMAIN-SUFFIX,whoer.net,兜底线路
+DOMAIN-SUFFIX,todetect.net,兜底线路
+DOMAIN-SUFFIX,pixelscan.net,兜底线路
+
+# IP 纯净度与风险检测
+DOMAIN-SUFFIX,scamalytics.com,兜底线路
+DOMAIN-SUFFIX,ipqualityscore.com,兜底线路
+DOMAIN-SUFFIX,ping0.cc,兜底线路
+DOMAIN-SUFFIX,ippure.com,兜底线路
+
+# IP 归属地检测
+DOMAIN-SUFFIX,ip.sb,兜底线路
+DOMAIN-SUFFIX,whatismyip.com,兜底线路
+DOMAIN-SUFFIX,myip.la,兜底线路
+DOMAIN-SUFFIX,ipinfo.io,兜底线路
+
+# IPv6 检测
+DOMAIN-SUFFIX,test-ipv6.com,兜底线路
+
+# Loon 本地规则整体优先于远程规则集，这 3 条会截走 AI.list（Apple 智能）、YouTube.list（googlevideo.com 等）、AdBlock.list（googleads），以及 appledaily 等无关域名的正确分流；相应域名已由 Google、YouTube、Apple 等规则集覆盖，且 Loon 规则查询在毫秒内，去掉对效率影响很小。
+# DOMAIN-KEYWORD,apple,苹果服务
+# DOMAIN-KEYWORD,google,谷歌服务
+# DOMAIN-KEYWORD,youtube,YouTube
+
+# ------------------------------------------------------------------
+# > 防 DNS 泄漏
+# 根据 GEOIP 数据库判断 IP 是否属于 CN 地区，若匹配到，将走直连。
+# 加 no-resolve：避免触发 DNS 解析，仅对纯 IP 请求生效，未命中规则的域名不再在本地解析，请求直接落到 FINAL。
+# 副作用：未被规则集收录的国内小站会走「兜底线路」，如有必要，可以单独为其写 DOMAIN-SUFFIX 的自定义规则。
+# ------------------------------------------------------------------
+GEOIP,CN,DIRECT,no-resolve
+
+# ------------------------------------------------------------------
+# > 当以上所有 本地/远程 规则都未匹配到时，将使用 FINAL 规则的策略
+# ------------------------------------------------------------------
+FINAL,兜底线路
+
+
+# *************************************
+# *             远程重写               *
+# *************************************
+[Remote Rewrite]
+
+
+# *************************************
+# *             本地重写               *
+# *************************************
+[Rewrite]
+
+
+# *************************************
+# *             远程脚本               *
+# *************************************
+[Remote Script]
+
+
+# *************************************
+# *             本地脚本               *
+# *************************************
+[Script]
+
+
+# *************************************
+# *             远程插件               *
+# *************************************
+[Plugin]
+# ------ 核心配置(必须) ------ #
+https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Loon-parser.plugin, tag = 新版资源解析器插件, enabled = true
+
+# ------ 节点检测 ------ #
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/Loon/IPQuality-Web/IPQuality-Web.plugin, tag = 节点IP质量检测(混合模式), enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/Loon/IPQuality/IPQuality.plugin, tag = 节点IP质量检测, enabled = true
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/Block_Check/Block_Check.plugin, tag = 节点连通性检测, enabled = true
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/Loon/NodeTools/NodeTools.plugin, tag = 节点检测工具𝕂, enabled = false
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/Node_detection_tool.plugin, tag = 节点检测工具, enabled = false
+
+# ------ 会员解锁 ------ #
+https://raw.githubusercontent.com/Moli-X/Resources/main/Loon/JianYing.plugin, tag = 剪映解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/JianYing/JianYing.plugin, tag = 剪映解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/KuGouMusic/KuGou.plugin, tag = 酷狗音乐解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/MeiTuXiuXiu/MeiTuXiuXiu.plugin, tag = 美图秀秀解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/PikPak/PikPak.plugin, tag = PikPak解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/Nicegram/Nicegram.plugin, tag = Nicegram解锁, enabled = false
+https://raw.githubusercontent.com/Moli-X/Resources/main/Loon/Spotify/Spotify.plugin, tag = Spotify解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/PornHubPremium/PornHubPremium.plugin, tag = P站解锁, enabled = false
+#https://raw.githubusercontent.com/Yu9191/Rewrite/main/porntube/modules/porntube.lpx, tag = PTB&91P解锁, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/HaiJiao/HaiJiao.plugin, tag = 海角社区解锁, enabled = false
+
+# ------ 广告净化 ------ #
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/plugin/BlockHttpDNS/BlockHttpDNS.lpx, tag = HTTPDNS拦截, enabled = true
+# YouTube去广告：两个插件任选其一，勿同时启用。需开启 MitM 与「MitM over HTTP/2」
+https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/Loon/plugin/YouTube/YouTube_AdBlock.lpx, tag = YouTube去广告, enabled = true
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/YouTube_remove_ads.plugin, tag = YouTube去广告, enabled = false
+
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/Weixin_Official_Accounts_remove_ads.plugin, tag = 微信公众号去广告, enabled = true
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/Weixin_external_links_unlock.plugin, tag = 微信外部链接解锁, enabled = false
+
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/Bilibili_remove_ads.plugin, tag = 哔哩去广告, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/Bilibili/Bilibili_AD.plugin, tag = 哔哩去广告, enabled = false
+
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/MailMaster_remove_ads.plugin, tag = 网易邮箱大师去广告, enabled = false
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/NeteaseCloudMusic_remove_ads.plugin, tag = 网易云音乐应用净化, enabled = false
+
+https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/XWebAds.plugin, tag = X网页去广告, enabled = false
+
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/Talkatone/Talkatone.plugin, tag = Talkatone去广告, enabled = false
+
+https://raw.githubusercontent.com/Moli-X/Resources/main/Loon/91Porn_ads.plugin, tag = 91P网页去广告, enabled = true
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/JavDB/JavDB.plugin, tag = JavDB去广告&跳转MissAV, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/MissAV/MissAV.plugin, tag = MissAV去广告, enabled = false
+#https://raw.githubusercontent.com/Yu9191/Rewrite/main/ydm.plugin, tag = YDM网页去广告, enabled = false
+
+# ------ 网页优化 ------ #
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/GithubAutoRaw/GithubAutoRaw.plugin, tag = GitHub源文件重定向为Raw, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/GitRawAutoCDN/GitRawAutoCDN.plugin, tag = GitHub源文件自动CDN, enabled = false
+
+# ------ 功能增强 ------ #
+https://raw.githubusercontent.com/sub-store-org/Sub-Store/master/config/Loon.plugin, tag = Sub-Store, enabled = false
+https://raw.githubusercontent.com/Script-Hub-Org/Script-Hub/main/modules/script-hub.loon.plugin, tag = Script-Hub, enabled = false
+https://raw.githubusercontent.com/Moli-X/Tool/X/Loon/Plugin/Kelee/JD_Price.plugin, tag = 京东比价, enabled = false
+https://raw.githubusercontent.com/BOBOLAOSHIV587/Rules/main/JS/JD_Price/JD_Price.plugin, tag = 京东比价, enabled = false
+
+
+# *************************************
+# *        证书、主机名等配置            *
+# *************************************
+[MITM]
+ca-p12 = 
+ca-passphrase = 
+skip-server-cert-verify = false
+
+# 开启中间人攻击（MitM）功能的域名列表，仅解密 hostname 指定的域名的请求，可以使用通配符，也可以使用前缀 - 排除特定主机名，即：不可 MitM 也不应该被打断连接的域名
+hostname = *.example.com, -*.icloud.com
+
