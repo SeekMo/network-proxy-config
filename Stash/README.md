@@ -60,7 +60,7 @@
 
 ### 3. HTTPDNS 拦截依赖手动添加覆写
 
-HTTPDNS 拦截由 network-proxy-resource 的 `BlockHttpDNS.stoverride` 实现，需要手动添加。覆写的规则会**插入到本配置所有规则之前**，该覆写的 81 条 IP 规则均带 `no-resolve`，不会触发本地解析。请勿改用 `Stash-HTTPDNS.Block.stoverride`：其中 16 条 `IP-CIDR` 未带 `no-resolve`，启用后几乎所有域名请求都会先在本地解析，第 2 步必然失败。
+HTTPDNS 拦截由 network-proxy-resource 的 `BlockHttpDNS.stoverride` 实现，需要手动添加。覆写的规则会**插入到本配置所有规则之前**，该覆写的 83 条 IP 规则均带 `no-resolve`，不会触发本地解析。请勿改用 `Stash-HTTPDNS.Block.stoverride`：其中 16 条 `IP-CIDR` 未带 `no-resolve`，启用后几乎所有域名请求都会先在本地解析，第 2 步必然失败。
 
 ### 4. 默认模式会影响部分通话
 

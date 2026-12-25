@@ -28,7 +28,7 @@
 | 通话模式 STUN 覆盖    | 域名规则 + 12 条 UDP 端口规则                 | 仅域名规则                                 | **`PROTOCOL,STUN`**（不限域名 / IP / 端口）+ 域名规则                                         |
 | 节点不支持 UDP 时     | `udp-policy-not-supported-behaviour = REJECT` | `fallback_udp_policy = reject`             | `udp-fallback-mode = REJECT`                                                                  |
 | 硬编码 DNS            | `hijack-dns` 列出 11 个 IP                    | 无对应配置                                 | `hijack-dns = *:53`（所有目标的 53 端口）                                                     |
-| HTTPDNS 拦截          | 模块                                          | BlockHttpDNS 远程重写 + 远程规则           | BlockHttpDNS 插件：69 条域名规则 + 81 条 IP 规则（均带 `no-resolve`）+ URL 重写                            |
+| HTTPDNS 拦截          | 模块                                          | BlockHttpDNS 远程重写 + 远程规则           | BlockHttpDNS 插件：81 条域名规则（含 2 条关键词）+ 83 条 IP 规则（均带 `no-resolve`）+ URL 重写                            |
 | 主代理 `PROXY`        | 内置                                          | 内置 `proxy`                               | **没有内置**，配置中自定义了 `PROXY` 策略组                                                   |
 
 > 💡 **WebRTC 测试的预期结果与 Shadowrocket 不同，与 QuantumultX 相同。** Loon 直接丢弃 STUN，Trickle ICE 里应表现为**没有 srflx 候选**，而不是显示某个假 IP。

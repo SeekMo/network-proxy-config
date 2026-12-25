@@ -28,7 +28,7 @@
 | WebRTC / STUN         | `stun-response-ip` 返回假 IP                  | **没有该功能**，用 `udp_drop_list = 443, STUN, QUIC` 直接丢弃 STUN 包                                           |
 | 节点不支持 UDP 时     | `udp-policy-not-supported-behaviour = REJECT` | `fallback_udp_policy = reject`                                                                                  |
 | 硬编码 DNS            | `hijack-dns` 劫持                             | 无对应配置，官方未说明。推断发往 `8.8.8.8:53` 等的查询作为纯 IP 流量分流（境外 IP 走兜底线路）                  |
-| HTTPDNS 拦截          | 模块，含分流规则                              | BlockHttpDNS 远程重写（按路径拦截，`http://` 部分无需 MITM）+ 远程规则（69 条域名、81 条 IP），两者互补 |
+| HTTPDNS 拦截          | 模块，含分流规则                              | BlockHttpDNS 远程重写（按路径拦截，`http://` 部分无需 MITM）+ 远程规则（81 条域名（含 2 条关键词）、83 条 IP），两者互补 |
 | 策略组类型            | `select` / `url-test`                         | `static` / `url-latency-benchmark`                                                                              |
 
 > 💡 **WebRTC 测试的预期结果与 Shadowrocket 不同。** QX 直接丢弃 STUN 包，Trickle ICE 里应表现为**没有 srflx 候选**，而不是显示某个假 IP。

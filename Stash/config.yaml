@@ -485,7 +485,7 @@ proxy-providers:
   # Stash 启动时会优先读取 path 对应的本地缓存；如果本地缓存不存在或无法解析，后续会从 url 下载远程代理集并写入该路径。远程更新成功后，也会覆盖该本地缓存
   # ------------------------------------------------------------------------------------------------------
   sub-local-1:
-    # path: ./subLocal/1.yaml
+    # path: ./sub/local/node_1.yaml
     url: 
     interval: -1
     benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
@@ -493,21 +493,22 @@ proxy-providers:
     benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
 
   sub-local-2:
-    # path: ./subLocal/2.yaml
+    # path: ./sub/local/node_2.yaml
     url: 
     interval: -1
     benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
     benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
     benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
   
-  # sub-free1:
-  #   # path: ./subfree/subFree1.yaml
-  #   url: https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml
-  #   interval: 10800
-  #   filter: '🟢|🟡|🟠'
-  #   benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
-  #   benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
-  #   benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
+  sub-free-1:
+    # path: ./sub/free/Ruk1ng001.yaml
+    url: 
+    #url: https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml
+    interval: 10800
+    filter: '🟢|🟡|🟠'
+    benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
+    benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
+    benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
     
 
 # *************************************
@@ -522,9 +523,9 @@ proxy-groups:
   #   # 策略类型：select、url-test、fallback、load-balance。其中，select 类型默认取 proxies 或 proxy-providers 的第一项
   #   type: url-test
   #   # 指定 proxies 或 proxy-providers，两种编写格式，任选一
-  #   # use: [sub-free1]
+  #   # use: [sub-free-1]
   #   # use:
-  #   #   - sub-free1
+  #   #   - sub-free-1
   #   # 引用所有 proxies 和 proxy-providers
   #   include-all: true
   #   # 单位秒，按一定间隔执行延迟测试，默认为 600 秒，设置为负数则不进行延迟测试
@@ -654,8 +655,8 @@ proxy-groups:
   - name: 优选订阅1
     icon: https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
     type: select
-    # use: 
-    #   - 
+    use: 
+      - sub-local-1
     interval: 3600
     lazy: true
     filter: ''
@@ -663,8 +664,8 @@ proxy-groups:
   - name: 优选订阅2
     icon: https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
     type: select
-    # use: 
-    #   - 
+    use: 
+      - sub-local-2
     interval: 3600
     lazy: true
     filter: ''
@@ -672,8 +673,8 @@ proxy-groups:
   - name: 公益订阅1
     icon: https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/RoundRobin_02.png
     type: select
-    # use: 
-    #   - sub-free1
+    use: 
+      - sub-free-1
     interval: 3600
     lazy: true
     filter: '🟢|🟡|🟠'
