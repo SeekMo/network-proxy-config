@@ -492,8 +492,32 @@ proxy-providers:
     benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
     benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
 
-  sub-local-2:
+    sub-local-2:
     # path: ./sub/local/node_2.yaml
+    url: 
+    interval: -1
+    benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
+    benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
+    benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
+
+    sub-local-3:
+    # path: ./sub/local/node_3.yaml
+    url: 
+    interval: -1
+    benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
+    benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
+    benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
+
+  sub-cf-1:
+    # path: ./sub/cf/node_1.yaml
+    url: 
+    interval: -1
+    benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
+    benchmark-url: http://www.gstatic.com/generate_204 # 建议只使用 HTTP 协议
+    benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
+
+  sub-cf-2:
+    # path: ./sub/cf/node_2.yaml
     url: 
     interval: -1
     benchmark-disabled: false # 设置为 `true` 时完全禁用延迟测试
@@ -501,8 +525,7 @@ proxy-providers:
     benchmark-timeout: 5 # 延迟测试超时时间，单位：秒
   
   sub-free-1:
-    # path: ./sub/free/Ruk1ng001.yaml
-    url: 
+    # path: ./sub/free/node_1.yaml
     #url: https://raw.githubusercontent.com/Ruk1ng001/freeSub/main/clash.yaml
     interval: 10800
     filter: '🟢|🟡|🟠'
@@ -656,7 +679,7 @@ proxy-groups:
     icon: https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
     type: select
     use: 
-      - sub-local-1
+      - sub-cf-1
     interval: 3600
     lazy: true
     filter: ''
@@ -665,7 +688,7 @@ proxy-groups:
     icon: https://raw.githubusercontent.com/SeekMo/network-proxy-resource/main/image/Qure/color/option/Auto.png
     type: select
     use: 
-      - sub-local-2
+      - sub-cf-2
     interval: 3600
     lazy: true
     filter: ''
@@ -772,7 +795,7 @@ rule-providers:
 #    classical     yaml      任意规则类型        一般	     一般
 #    classical     text      任意规则类型        一般	     一般
 
-# 注意：network-proxy-resource 的 .list 为每行一条的纯文本，声明 format: text；同名 .yaml 内容相同（首行 payload:），须声明 format: yaml；
+# 注意：.list 为每行一条的纯文本，声明 format: text；同名 .yaml 内容相同（首行 payload:），须声明 format: yaml；
 #      IP 规则集的 no-resolve 写在 rules 的 RULE-SET 行；.mrs 为 mihomo 二进制规则集，声明 format: mrs（仅支持 domain / ipcidr）。
 # ------------------------------------------------------------------------------------------------------
 
